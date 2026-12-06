@@ -1,0 +1,10 @@
+zh_CN:
+  site_settings:
+    guest_content_preview_enabled: "按预览比例向访客展示话题首帖和每条回复。"
+    guest_content_preview_percent: "访客可读的正文百分比（0–100），默认 50。设为 0 时只显示登录链接，设为 100 时显示全文。"
+    guest_content_preview_excluded_categories: "向访客显示所选分类中所有帖子的全文。需要包含的子分类请单独选择。"
+    guest_content_preview_excluded_author_groups: "向访客显示所选用户组成员发表的帖子全文。首帖和每条回复分别按作者判断。"
+    guest_content_preview_excluded_topics: "访客可阅读这些话题中每条帖子的全文。每项填写一个数字话题 ID。"
+    guest_content_preview_crawler_ip_ranges: "允许抓取话题 HTML 全文的搜索引擎官方 IP 地址或 CIDR 网段，每项一个。请求还需匹配 Googlebot、bingbot、Baiduspider 或 YandexBot 标识。留空时，爬虫读取访客预览。"
+  guest_content_preview:
+    log_in: "登录后阅读全文"

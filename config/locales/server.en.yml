@@ -1,0 +1,10 @@
+en:
+  site_settings:
+    guest_content_preview_enabled: "Show guests a preview of the opening post and each reply."
+    guest_content_preview_percent: "Percentage of each post guests can read (0–100). The default is 50. At 0, show only the login link. At 100, show the full post."
+    guest_content_preview_excluded_categories: "Show guests the full text of posts in these categories. Select subcategories separately."
+    guest_content_preview_excluded_author_groups: "Show guests the full text of posts written by members of these groups. The opening post and each reply are checked separately."
+    guest_content_preview_excluded_topics: "Show guests the full text of the opening post and all replies in these topics. Enter one numeric topic ID per item."
+    guest_content_preview_crawler_ip_ranges: "Official crawler IP addresses or CIDR ranges eligible to fetch full topic HTML, one per item. The user agent must also match Googlebot, bingbot, Baiduspider or YandexBot. Leave empty to serve crawlers the guest preview."
+  guest_content_preview:
+    log_in: "Log in to read the full post"

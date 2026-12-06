@@ -1,0 +1,27 @@
+.guest-content-preview-teaser {
+  display: flow-root;
+  position: relative;
+
+  &::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: min(1.4em, 100%);
+    background: linear-gradient(to bottom, transparent, var(--secondary));
+    pointer-events: none;
+    content: "";
+  }
+}
+
+.guest-content-preview-footer {
+  clear: both;
+  padding: 0.65em 0 0.3em;
+  text-align: center;
+
+  a {
+    display: inline-block;
+    color: var(--tertiary);
+    font-weight: 600;
+  }
+}
