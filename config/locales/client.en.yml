@@ -1,0 +1,9 @@
+en:
+  js:
+    guest_content_preview:
+      log_in_replies: "Log in to view more replies"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_guest_content_preview: "Guest Content Preview"

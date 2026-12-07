@@ -1,13 +1,12 @@
-.guest-content-preview-teaser {
-  display: flow-root;
+.guest-content-preview-fade {
   position: relative;
 
-  &::after {
+  &::before {
     position: absolute;
     right: 0;
-    bottom: 0;
+    bottom: 100%;
     left: 0;
-    height: min(1.4em, 100%);
+    height: 1.4em;
     background: linear-gradient(to bottom, transparent, var(--secondary));
     pointer-events: none;
     content: "";

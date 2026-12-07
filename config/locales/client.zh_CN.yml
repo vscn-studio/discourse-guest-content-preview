@@ -1,0 +1,9 @@
+zh_CN:
+  js:
+    guest_content_preview:
+      log_in_replies: "登录后查看更多回复"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_guest_content_preview: "访客正文预览"

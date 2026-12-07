@@ -2,15 +2,17 @@
 
 [简体中文](README.md) | **English**
 
-Guests can read the first **50%** of the opening post and each reply by default. The gradient and “Log in to read the full post” link sit at the bottom of each preview. Topic titles and lists keep their usual layout. After signing in, readers return to the same post and can read it in full if their forum permissions allow.
+Guests can read the first **50%** of the opening post by default. A “Log in to view more replies” link appears when replies are hidden. Administrators can choose how many complete replies guests can read. After signing in, readers can access the full discussion according to their forum permissions.
 
 By HansJack · [Repository](https://github.com/vscn-studio/discourse-guest-content-preview)
 
 ## How previews work
 
-The server trims post bodies when it builds topic pages, post JSON and RSS feeds. Raw endpoints return the same preview as plain text. Search results and similar-topic suggestions draw their excerpts from text the guest can read. Viewing the edit history of a previewed post requires a signed-in account with the appropriate permissions.
+Topic pages, post JSON, RSS feeds and raw endpoints follow the same guest reading rules. Raw endpoints return a restricted opening post as plain preview text. Search results and similar-topic suggestions draw their excerpts from text the guest can read. Viewing the edit history of a restricted post requires a signed-in account with the appropriate permissions.
 
-The preview length is calculated separately for each post and rounded down. A visible character, including a multi-codepoint emoji, counts as one unit. Each image, audio clip or video also counts as one unit. A ten-character reply shows its first three, five or seven characters at 30%, 50% or 70%, respectively.
+The opening post is trimmed to the configured percentage, rounded down. A visible character, including a multi-codepoint emoji, counts as one unit. Each image, audio clip or video also counts as one unit. The visible portion keeps formatting such as paragraphs, lists, code blocks, tables and emoji. Site banners, guidelines, terms of service and privacy pages use the original Discourse content.
+
+Replies are selected in post-number order. Deleted or hidden replies and status changes do not use a slot. Remaining regular replies require login. Topic, category and author-group exclusions also apply to replies.
 
 ## Installation
 
@@ -48,18 +50,19 @@ Restart Rails and the frontend development server to load the plugin.
 
 ## Configuration
 
-Search for `guest_content_preview` in the admin site settings. Exclusions apply only to posts that guests already have permission to view.
+Open **Plugins → Guest Content Preview** in the admin area or search for `guest_content_preview` in site settings. Exclusions apply only to posts that guests already have permission to view.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `guest_content_preview_enabled` | `true` | Enable guest previews. Turn off to use the standard Discourse post display. |
-| `guest_content_preview_percent` | `50` | Percentage of each post guests can read, as a whole number from 0 to 100. At `0`, the body shows only the login link. At `100`, guests see the full post. |
+| `guest_content_preview_percent` | `50` | Percentage of the opening post guests can read, from 0 to 100. At `0`, the body shows only the login link. At `100`, guests see the full opening post. |
+| `guest_content_preview_visible_replies` | `0` | Number of complete replies to show. Use `0` to hide all regular replies, a positive number to show the first few, or `-1` to show all replies. |
 | `guest_content_preview_excluded_categories` | Empty | Show the opening post and replies in full in these categories. Select subcategories separately. |
 | `guest_content_preview_excluded_author_groups` | Empty | Show posts written by members of these groups in full. Each reply is checked against its own author’s groups. |
 | `guest_content_preview_excluded_topics` | Empty | Show the opening post and all replies in these topics in full. Enter one topic ID per item, such as `123` in `/t/example/123/4`. |
 | `guest_content_preview_crawler_ip_ranges` | Empty | Official crawler IP addresses or CIDR ranges eligible for full topic HTML. Enter one per item. |
 
-For example, to show announcements in full and give guests a 30% preview of other discussions, set the percentage to `30` and exclude the announcements category. If you also exclude the moderators group, replies written by moderators appear in full in other discussions. Replies from other authors in the same topic follow the 30% setting.
+For example, set the opening post percentage to `30`, the visible reply count to `2`, and exclude the announcements category. Guests can read announcements and their replies in full. In other discussions, they see the first 30% of the opening post and the first two replies.
 
 ## Search engines
 
@@ -71,7 +74,7 @@ Full-text access applies only to topic HTML. These responses carry `Cache-Contro
 
 ## Development and testing
 
-Run the standalone tests from the plugin directory with RSpec, Rails and an HTML5-capable build of Nokogiri. They cover post trimming, exclusions and crawler detection.
+Run the standalone tests from the plugin directory with RSpec, Rails, Loofah and an HTML5-capable build of Nokogiri. They cover post trimming, reply visibility, exclusions and crawler detection.
 
 ```sh
 rspec spec/lib

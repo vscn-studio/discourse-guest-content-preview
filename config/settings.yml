@@ -1,10 +1,13 @@
-plugins:
+discourse_guest_content_preview:
   guest_content_preview_enabled:
     default: true
   guest_content_preview_percent:
     default: 50
     min: 0
     max: 100
+  guest_content_preview_visible_replies:
+    default: 0
+    min: -1
   guest_content_preview_excluded_categories:
     type: category_list
     default: ""

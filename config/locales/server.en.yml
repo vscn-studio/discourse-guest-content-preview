@@ -1,10 +1,21 @@
 en:
   site_settings:
-    guest_content_preview_enabled: "Show guests a preview of the opening post and each reply."
-    guest_content_preview_percent: "Percentage of each post guests can read (0–100). The default is 50. At 0, show only the login link. At 100, show the full post."
+    guest_content_preview_enabled: "Show guests a preview of the opening post and limit how many replies they can read."
+    guest_content_preview_percent: "Percentage of the opening post guests can read (0–100). At 0, show only the login link. At 100, show the full opening post."
+    guest_content_preview_visible_replies: "Number of complete replies to show guests from the start of each topic. Use 0 to hide all replies, a positive number to show the first few, or -1 to show all. Exclusions still apply."
     guest_content_preview_excluded_categories: "Show guests the full text of posts in these categories. Select subcategories separately."
     guest_content_preview_excluded_author_groups: "Show guests the full text of posts written by members of these groups. The opening post and each reply are checked separately."
     guest_content_preview_excluded_topics: "Show guests the full text of the opening post and all replies in these topics. Enter one numeric topic ID per item."
     guest_content_preview_crawler_ip_ranges: "Official crawler IP addresses or CIDR ranges eligible to fetch full topic HTML, one per item. The user agent must also match Googlebot, bingbot, Baiduspider or YandexBot. Leave empty to serve crawlers the guest preview."
   guest_content_preview:
+    description: "Show guests a preview of the opening post and a configurable number of complete replies."
     log_in: "Log in to read the full post"
+    log_in_reply: "Log in to read this reply"
+    setting_names:
+      guest_content_preview_enabled: "Enable guest content previews"
+      guest_content_preview_percent: "Opening post preview percentage"
+      guest_content_preview_visible_replies: "Number of visible replies"
+      guest_content_preview_excluded_categories: "Excluded categories"
+      guest_content_preview_excluded_author_groups: "Excluded author groups"
+      guest_content_preview_excluded_topics: "Excluded topics"
+      guest_content_preview_crawler_ip_ranges: "Full-text crawler IP ranges"

@@ -5,7 +5,7 @@ module GuestContentPreview
     def cooked
       policy = guest_preview_policy
       return super unless policy && !cooked_hidden
-      policy.body(policy.source(object), object)
+      policy.body(object)
     end
 
     private
@@ -21,14 +21,15 @@ module GuestContentPreview
     def raw
       policy = guest_preview_policy
       return super unless policy && !policy.full_crawler_page?
-      policy.preview(policy.source(object)).text
+      return "" if cooked_hidden
+      policy.preview(object).text
     end
 
     def excerpt
       policy = guest_preview_policy
       return super unless policy && !policy.full_crawler_page?
       return "" if cooked_hidden
-      Post.excerpt(policy.preview(policy.source(object)).html)
+      Post.excerpt(policy.preview(object).html)
     end
 
     def include_link_counts?
@@ -57,17 +58,19 @@ module GuestContentPreview
       policy = Policy.for(scope)
       topic = object.topic
       return false unless policy && !policy.full_crawler_page?
-      return false if policy.topic_excluded?(topic.id) { topic.category_id }
-      policy.restrict_author?(topic.first_post&.user_id)
+      post = topic.first_post
+      post && policy.restricted?(post)
     end
   end
 
   module TopicLinks
     def include_links?
+      return false unless super
       policy = Policy.for(scope)
+      return true unless policy && !policy.full_crawler_page?
       topic = object.topic
-      return false if policy && !policy.topic_excluded?(topic.id) { topic.category_id }
-      super
+      post = topic.first_post
+      !(post && policy.restricted?(post)) && !policy.replies_hidden?(topic)
     end
   end
 
@@ -89,9 +92,9 @@ module GuestContentPreview
     def blurb(post, scope: nil)
       policy = Policy.for(scope)
       return super unless policy&.restricted?(post)
-      return "" if post.hidden
+      return "" if post.hidden || post.post_number != 1
       self.class.blurb_for(
-        cooked: policy.preview(policy.source(post)).html,
+        cooked: policy.preview(post).html,
         term: @blurb_term,
         blurb_length: @blurb_length,
       )
@@ -105,10 +108,10 @@ module GuestContentPreview
       if object.is_a?(Post)
         return super unless policy.restricted?(object)
       else
-        return super unless policy.restrict_body?(object.topic_id, object.user_id) { object.category_id }
+        return super unless policy.restricted?(object) { object.category_id }
       end
       return "" if object.hidden
-      policy.preview(super).html
+      policy.preview(object) { super }.html
     end
   end
 
@@ -138,7 +141,7 @@ module GuestContentPreview
 
     def render(...)
       return super unless request.get? && (request.format.html? || request.format.rss?)
-      return super unless %w[topics posts embed list tags categories published_pages static].include?(controller_name)
+      return super unless %w[topics posts embed list tags categories published_pages].include?(controller_name)
       policy = Policy.for(guardian)
       return super unless policy
       if policy.full_crawler_page?
@@ -148,9 +151,6 @@ module GuestContentPreview
       TemplateRendering.with_policy(policy) do
         if @topic_view && @description_meta.present? && !policy.full_crawler_page?
           @description_meta = @topic_view.topic.excerpt.presence || @topic_view.summary
-        end
-        if controller_name == "static" && @body && @topic && (post = @topic.first_post)
-          @body = post.cooked if policy.restricted?(post)
         end
         super
       end
@@ -162,21 +162,21 @@ module GuestContentPreview
       policy = TemplateRendering.policy
       return super unless policy&.restricted?(self)
       return "" if hidden
-      policy.body(policy.source(self), self)
+      policy.body(self)
     end
 
     def raw
       policy = TemplateRendering.policy
       return super unless policy && !policy.full_crawler_page? && policy.restricted?(self)
       return "" if hidden
-      policy.preview(policy.source(self)).text
+      policy.preview(self).text
     end
 
     def excerpt(maxlength = nil, options = {})
       policy = TemplateRendering.policy
       return super unless policy && !policy.full_crawler_page? && policy.restricted?(self)
       return "" if hidden
-      Post.excerpt(policy.preview(policy.source(self)).html, maxlength, options.merge(post: self))
+      Post.excerpt(policy.preview(self).html, maxlength, options.merge(post: self))
     end
 
     def image_url
@@ -192,12 +192,9 @@ module GuestContentPreview
       policy ? policy.topic_excerpt(self, super) : super
     end
 
-    def banner(guardian = nil)
-      if !guardian && SiteSetting.guest_content_preview_enabled && SiteSetting.guest_content_preview_percent < 100
-        # MessageBus broadcasts to all sessions. The client fetches its own variant.
-        return { key: id, url: url, html: "", guest_content_preview_refresh: true }
-      end
-      super
+    def banner(...)
+      # A banner can be loaded from inside a topic template and cached for all readers.
+      TemplateRendering.with_policy(nil) { super }
     end
   end
 
@@ -207,20 +204,6 @@ module GuestContentPreview
       post = desired_post if policy && !policy.full_crawler_page?
       return nil if post && policy.restricted?(post)
       super
-    end
-  end
-
-  module BannerPreload
-    def banner_json
-      # The core cache is shared by guests and members. Only store core HTML in it.
-      json = TemplateRendering.with_policy(nil) { super }
-      policy = Policy.for(@guardian)
-      return json unless policy && json != "{}"
-      banner = MultiJson.load(json)
-      post = Post.includes(:topic).find_by(topic_id: banner["key"], post_number: 1)
-      return "{}" unless post && !post.hidden && @guardian.can_see?(post)
-      return json unless policy.restricted?(post)
-      MultiJson.dump(banner.merge("html" => policy.preview(policy.source(post)).html))
     end
   end
 end

@@ -12,7 +12,8 @@ module GuestContentPreview
 
     def self.for(guardian)
       return unless guardian&.anonymous? && guardian.request && SiteSetting.guest_content_preview_enabled
-      return if SiteSetting.guest_content_preview_percent == 100
+      return if SiteSetting.guest_content_preview_percent == 100 &&
+        SiteSetting.guest_content_preview_visible_replies == -1
 
       guardian.request.env[REQUEST_KEY] ||= new(guardian)
     end
@@ -43,6 +44,7 @@ module GuestContentPreview
     def self.cache_segment(env)
       config = [
         SiteSetting.guest_content_preview_percent,
+        SiteSetting.guest_content_preview_visible_replies,
         SiteSetting.guest_content_preview_excluded_categories,
         SiteSetting.guest_content_preview_excluded_author_groups,
         SiteSetting.guest_content_preview_excluded_topics,
@@ -56,11 +58,14 @@ module GuestContentPreview
       @guardian = guardian
       @request = guardian.request
       @percent = SiteSetting.guest_content_preview_percent
+      @visible_replies = SiteSetting.guest_content_preview_visible_replies
       @categories = SiteSetting.guest_content_preview_excluded_categories_map
       @groups = SiteSetting.guest_content_preview_excluded_author_groups_map
       @topics = SiteSetting.guest_content_preview_excluded_topics.split("|").map(&:to_i).to_set
       @authors = {}
       @previews = {}
+      @reply_cutoffs = {}
+      @replies_hidden = {}
     end
 
     def full_crawler_page?
@@ -70,17 +75,46 @@ module GuestContentPreview
         @request.format.html? && self.class.trusted_crawler?(@request)
     end
 
-    def restricted?(post)
-      restrict_body?(post.topic_id, post.user_id) { post.topic&.category_id }
-    end
-
     def topic_excluded?(topic_id)
       @topics.include?(topic_id) || (@categories.any? && @categories.include?(yield))
     end
 
-    def restrict_body?(topic_id, author_id, &category)
-      return false if topic_excluded?(topic_id, &category)
-      restrict_author?(author_id)
+    def restricted?(post, &category)
+      category_id = category || -> { post.topic&.category_id }
+      return false if topic_excluded?(post.topic_id, &category_id)
+      if post.post_number == 1
+        return false if @percent == 100
+      else
+        return false unless post.post_type == Post.types[:regular]
+        cutoff = reply_cutoff(post.topic_id)
+        return false unless cutoff && post.post_number > cutoff
+      end
+      restrict_author?(post.user_id)
+    end
+
+    def visible_posts(scope, topic)
+      return scope if full_crawler_page? || topic_excluded?(topic.id) { topic.category_id }
+      cutoff = reply_cutoff(topic.id)
+      return scope unless cutoff
+
+      visible = scope.where(post_number: ..cutoff).or(scope.where.not(post_type: Post.types[:regular]))
+      return visible if @groups.empty?
+      return scope if @groups.intersect?(Group::AUTO_GROUPS.values_at(:everyone, :logged_in_users))
+
+      members = GroupUser.where(group_id: @groups).select(:user_id)
+      visible = visible.or(scope.where(user_id: members))
+      # Discourse also grants the system user implicit membership in some automatic groups.
+      unless restrict_author?(Discourse::SYSTEM_USER_ID)
+        visible = visible.or(scope.where(user_id: Discourse::SYSTEM_USER_ID))
+      end
+      visible
+    end
+
+    def replies_hidden?(topic)
+      return @replies_hidden[topic.id] if @replies_hidden.key?(topic.id)
+      replies = topic.posts.where(post_type: Post.types[:regular], hidden: false, post_number: 2..)
+      visible = visible_posts(replies, topic)
+      @replies_hidden[topic.id] = !visible.equal?(replies) && replies.where.not(id: visible.select(:id)).exists?
     end
 
     def restrict_author?(author_id)
@@ -92,7 +126,9 @@ module GuestContentPreview
       !@authors[author_id]
     end
 
-    def preview(cooked)
+    def preview(post)
+      return empty_preview unless post.post_number == 1 && @percent.positive?
+      cooked = block_given? ? yield : source(post)
       @previews[cooked] ||= Preview.new(cooked, @percent)
     end
 
@@ -108,13 +144,13 @@ module GuestContentPreview
     end
 
     def topic_excerpt(topic, original)
-      return original if original.blank? || full_crawler_page?
+      return original if original.blank? || full_crawler_page? || @percent == 100
       return original if topic_excluded?(topic.id) { topic.category_id }
       post = topic.first_post
       return "" if !post || post.hidden
       return original unless restrict_author?(post.user_id)
       visible = Post.excerpt(
-        preview(source(post)).html,
+        preview(post).html,
         SiteSetting.topic_excerpt_maxlength,
         strip_links: true,
         strip_images: true,
@@ -123,16 +159,42 @@ module GuestContentPreview
       visible.start_with?(original) ? original : visible
     end
 
-    def body(cooked, post)
-      classes = "guest-content-preview-body guest-content-preview-post-#{post.id.to_i}"
-      if full_crawler_page?
-        return %(<div class="#{classes}">#{cooked}</div>)
-      end
+    def body(post)
+      return source(post) if full_crawler_page?
 
-      href = "#{Discourse.base_path}/login?redirect=#{ERB::Util.url_encode(post.url)}"
-      label = ERB::Util.html_escape(I18n.t("guest_content_preview.log_in"))
-      footer = %(<div class="guest-content-preview-footer" data-nosnippet><a class="raw-link" href="#{ERB::Util.html_escape(href)}" rel="nofollow noreferrer">#{label}</a></div>)
-      %(<div class="#{classes} guest-content-preview-teaser">#{preview(cooked).html}</div>#{footer})
+      html = preview(post).html
+      key = post.post_number == 1 ? "log_in" : "log_in_reply"
+      html + login_footer(post.relative_url, "guest_content_preview.#{key}", fade: !html.empty?)
+    end
+
+    def login_url(relative_url)
+      # The login controller adds the site's base path back to the redirect.
+      destination = relative_url.delete_prefix(Discourse.base_path)
+      "#{Discourse.base_path}/login?redirect=#{ERB::Util.url_encode(destination)}"
+    end
+
+    def login_footer(relative_url, translation, fade: false)
+      href = ERB::Util.html_escape(login_url(relative_url))
+      label = ERB::Util.html_escape(I18n.t(translation))
+      classes = fade ? "guest-content-preview-footer guest-content-preview-fade" : "guest-content-preview-footer"
+      %(<div class="#{classes}" data-nosnippet><a class="raw-link" href="#{href}" rel="nofollow noreferrer">#{label}</a></div>)
+    end
+
+    private
+
+    def empty_preview
+      @empty_preview ||= Preview.new("", 0)
+    end
+
+    # Use the Nth public reply, so deleted posts, whispers and status changes
+    # never take up a slot. A missing Nth reply means all current replies fit.
+    def reply_cutoff(topic_id)
+      return if @visible_replies == -1
+      return 1 if @visible_replies.zero?
+      return @reply_cutoffs[topic_id] if @reply_cutoffs.key?(topic_id)
+
+      replies = Post.where(topic_id: topic_id, post_type: Post.types[:regular], hidden: false, post_number: 2..)
+      @reply_cutoffs[topic_id] = replies.order(:post_number).offset(@visible_replies - 1).pick(:post_number)
     end
   end
 end
