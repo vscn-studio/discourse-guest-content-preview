@@ -1,26 +1,46 @@
+.guest-content-preview-footer {
+  clear: both;
+  max-inline-size: var(--topic-body-width, 100%);
+  padding-block: 0.5em;
+  text-align: center;
+
+  .btn {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Let the gradient meet the text, even when the last paragraph has a margin. */
+:is(.cooked, .post) > :has(+ .guest-content-preview-fade) {
+  margin-block-end: 0;
+}
+
 .guest-content-preview-fade {
   position: relative;
 
   &::before {
     position: absolute;
-    right: 0;
-    bottom: 100%;
-    left: 0;
-    height: 1.4em;
-    background: linear-gradient(to bottom, transparent, var(--secondary));
+    inset-inline: 0;
+    inset-block-end: 100%;
+    block-size: 1lh;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      var(--d-content-background, var(--secondary)) 95%
+    );
     pointer-events: none;
     content: "";
   }
 }
 
-.guest-content-preview-footer {
-  clear: both;
-  padding: 0.65em 0 0.3em;
-  text-align: center;
+/* The crawler layout forces link colors even on links styled as buttons. */
+:is(body.crawler, body > noscript) .guest-content-preview-footer .btn-default {
+  color: var(--d-button-default-text-color) !important;
+  text-decoration: none !important;
 
-  a {
-    display: inline-block;
-    color: var(--tertiary);
-    font-weight: 600;
+  &:focus-visible,
+  :is(.discourse-no-touch, .no-ember) &:hover {
+    color: var(--d-button-default-text-color--hover) !important;
   }
 }

@@ -1,7 +1,7 @@
 en:
   site_settings:
     guest_content_preview_enabled: "Show guests a preview of the opening post and limit how many replies they can read."
-    guest_content_preview_percent: "Percentage of the opening post guests can read (0–100). At 0, show only the login link. At 100, show the full opening post."
+    guest_content_preview_percent: "Percentage of the opening post guests can read (0–100). At 0, show only the login button. At 100, show the full opening post."
     guest_content_preview_visible_replies: "Number of complete replies to show guests from the start of each topic. Use 0 to hide all replies, a positive number to show the first few, or -1 to show all. Exclusions still apply."
     guest_content_preview_excluded_categories: "Show guests the full text of posts in these categories. Select subcategories separately."
     guest_content_preview_excluded_author_groups: "Show guests the full text of posts written by members of these groups. The opening post and each reply are checked separately."

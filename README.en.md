@@ -55,7 +55,7 @@ Open **Plugins → Guest Content Preview** in the admin area or search for `gues
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `guest_content_preview_enabled` | `true` | Enable guest previews. Turn off to use the standard Discourse post display. |
-| `guest_content_preview_percent` | `50` | Percentage of the opening post guests can read, from 0 to 100. At `0`, the body shows only the login link. At `100`, guests see the full opening post. |
+| `guest_content_preview_percent` | `50` | Percentage of the opening post guests can read, from 0 to 100. At `0`, guests see only the login button. At `100`, they see the full opening post. |
 | `guest_content_preview_visible_replies` | `0` | Number of complete replies to show. Use `0` to hide all regular replies, a positive number to show the first few, or `-1` to show all replies. |
 | `guest_content_preview_excluded_categories` | Empty | Show the opening post and replies in full in these categories. Select subcategories separately. |
 | `guest_content_preview_excluded_author_groups` | Empty | Show posts written by members of these groups in full. Each reply is checked against its own author’s groups. |

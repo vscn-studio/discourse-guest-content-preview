@@ -177,7 +177,11 @@ module GuestContentPreview
       href = ERB::Util.html_escape(login_url(relative_url))
       label = ERB::Util.html_escape(I18n.t(translation))
       classes = fade ? "guest-content-preview-footer guest-content-preview-fade" : "guest-content-preview-footer"
-      %(<div class="#{classes}" data-nosnippet><a class="raw-link" href="#{href}" rel="nofollow noreferrer">#{label}</a></div>)
+      <<~HTML.chomp
+        <div class="#{classes}" data-nosnippet>
+          <a class="btn btn-default raw-link" href="#{href}" rel="nofollow noreferrer">#{label}</a>
+        </div>
+      HTML
     end
 
     private

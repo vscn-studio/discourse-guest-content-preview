@@ -1,7 +1,7 @@
 zh_CN:
   site_settings:
     guest_content_preview_enabled: "向访客显示话题首帖预览，并控制公开的回复条数。登录用户按论坛原有权限阅读。"
-    guest_content_preview_percent: "访客可读的话题首帖百分比（0–100）。设为 0 时只显示登录链接，设为 100 时显示首帖全文。"
+    guest_content_preview_percent: "访客可读的话题首帖百分比（0–100）。设为 0 时只显示登录按钮，设为 100 时显示首帖全文。"
     guest_content_preview_visible_replies: "每个话题中访客可完整阅读的前几条回复。0 表示隐藏全部回复，正整数表示公开前几条，-1 表示公开全部。排除规则仍然生效。"
     guest_content_preview_excluded_categories: "向访客显示所选分类中所有帖子的全文。需要包含的子分类请单独选择。"
     guest_content_preview_excluded_author_groups: "向访客显示所选用户组成员发表的帖子全文。首帖和每条回复分别按作者判断。"

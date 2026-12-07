@@ -38,7 +38,16 @@ RSpec.describe "Guest post previews", type: :request do
       post = stream.first
       expect(response.parsed_body.dig("post_stream", "stream")).to eq([op.id])
       expect(post["raw"]).to eq("abcdefghij".first(percent / 10))
-      expect(post["cooked"].include?("guest-content-preview-footer")).to eq(percent < 100)
+      doc = Nokogiri::HTML5.fragment(post["cooked"])
+      expect(doc.at_css(".guest-content-preview-fade").present?).to eq(percent.between?(1, 99))
+      footer = doc.at_css(".guest-content-preview-footer")
+      if percent < 100
+        button = footer.at_css("a.btn.btn-default")
+        expect(button.text).to eq(I18n.t("guest_content_preview.log_in"))
+        expect(footer.text.strip).to eq(button.text)
+      else
+        expect(footer).to be_nil
+      end
     end
   end
 

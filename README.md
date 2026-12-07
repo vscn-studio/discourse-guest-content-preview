@@ -55,7 +55,7 @@ git clone https://github.com/vscn-studio/discourse-guest-content-preview.git plu
 | 设置 | 默认值 | 用途 |
 | --- | --- | --- |
 | `guest_content_preview_enabled` | `true` | 启用访客正文预览。关闭后使用 Discourse 原有的正文显示方式。 |
-| `guest_content_preview_percent` | `50` | 首帖预览比例，取 0–100 的整数。`0` 只显示登录链接，`100` 显示首帖全文。 |
+| `guest_content_preview_percent` | `50` | 首帖预览比例，取 0–100 的整数。`0` 只显示登录按钮，`100` 显示首帖全文。 |
 | `guest_content_preview_visible_replies` | `0` | 公开回复条数。`0` 隐藏全部普通回复，正整数公开前几条，`-1` 公开全部回复。 |
 | `guest_content_preview_excluded_categories` | 空 | 这些分类的首帖和回复显示全文。需要包含的子分类请单独选择。 |
 | `guest_content_preview_excluded_author_groups` | 空 | 这些用户组的成员发表的帖子向访客显示全文。首帖和每条回复分别按作者判断。 |
